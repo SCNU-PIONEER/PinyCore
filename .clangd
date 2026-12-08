@@ -1,3 +1,6 @@
+CompileFlags:
+  CompilationDatabase: build
+
 Diagnostics:
   UnusedIncludes: Strict
   Includes:
@@ -5,3 +8,16 @@ Diagnostics:
       - ".*FreeRTOS\\.h"
       - ".*Bsp.hpp"
       - ".*main.h"
+
+---
+# Use the toolchain on PATH even when CMake emits Windows short file names.
+If:
+  PathMatch: .*\.(c|h)$
+CompileFlags:
+  Compiler: arm-none-eabi-gcc
+
+---
+If:
+  PathMatch: .*\.(cpp|cxx|cc|hpp|hxx|hh)$
+CompileFlags:
+  Compiler: arm-none-eabi-g++

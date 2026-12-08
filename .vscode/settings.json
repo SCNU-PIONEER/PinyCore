@@ -1,0 +1,11 @@
+{
+  "cmake.useCMakePresets": "never",
+  "cmake.enableAutomaticKitScan": false,
+  "cmake.generator": "Ninja",
+  "cmake.buildDirectory": "${workspaceFolder}/build",
+  "cmake.configureOnOpen": true,
+  "clangd.arguments": [
+    "--query-driver=**/arm-none-eabi-gcc,**/arm-none-eabi-g++,**/arm-none-eabi-gcc.exe,**/arm-none-eabi-g++.exe"
+  ],
+  "C_Cpp.intelliSenseEngine": "disabled"
+}

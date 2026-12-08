@@ -64,6 +64,10 @@ cmake -B build -G Ninja
 ninja -C build
 ```
 
+**VS Code completion and diagnostics**
+
+Install the recommended clangd and CMake Tools extensions and ensure the build toolchain is on PATH. Open the repository root in VS Code to configure CMake automatically. clangd reads `build/compile_commands.json` and queries the cross-compiler for system include paths. Initial configuration downloads dependencies before indexing can complete.
+
 ****
 
 Support configuring projects based on Kconfig

@@ -12,7 +12,6 @@ ThirdParty/
 
 # IDE files
 .vscode/launch.json
-.vscode/settings.json
 *.code-workspace
 
 # Log files
