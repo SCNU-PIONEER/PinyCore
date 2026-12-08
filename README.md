@@ -68,6 +68,8 @@ ninja -C build
 
 Install the recommended clangd and CMake Tools extensions and ensure the build toolchain is on PATH. Open the repository root in VS Code to configure CMake automatically. clangd reads `build/compile_commands.json` and queries the cross-compiler for system include paths. Initial configuration downloads dependencies before indexing can complete.
 
+If your clangd user configuration contains target flags or compiler include paths added manually for PinyCore, remove those entries so clangd uses the current project's compilation flags.
+
 ****
 
 Support configuring projects based on Kconfig

@@ -1,5 +1,4 @@
 {
-  "cmake.useCMakePresets": "never",
   "cmake.enableAutomaticKitScan": false,
   "cmake.generator": "Ninja",
   "cmake.buildDirectory": "${workspaceFolder}/build",

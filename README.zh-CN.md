@@ -70,6 +70,8 @@ ninja -C build
 
 安装推荐的 clangd 和 CMake Tools 扩展，并确保构建工具链在 PATH 中。用 VS Code 打开仓库根目录后，CMake Tools 会自动配置工程，clangd 会读取 `build/compile_commands.json` 并从交叉编译器获取系统头文件路径。首次配置需要下载依赖，完成后即可正常索引。
 
+如果之前在 clangd 用户配置里为 PinyCore 手动添加了目标架构或编译器头文件路径，请移除对应规则，让 clangd 使用当前工程的编译参数。
+
 ****
 
 支持基于 Kconfig 配置项目：
