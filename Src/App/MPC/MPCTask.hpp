@@ -40,7 +40,8 @@ public:
     MPCTask(const Matrix<nx, nx> &_a, const Matrix<nx, nu> &_b, const Matrix<nx, nx> &_q, const Matrix<nu, nu> &_r,
             float _rho, const Matrix<nx, 1> &_f = Matrix<nx, 1>::zeros(), const Settings_s &_settings = {})
             : solver_(_a, _b, _q, _r, _rho, _f, _settings)
-    {}
+    {
+    }
 
     MPCTask(const MPCTask &) = delete;
     MPCTask &operator=(const MPCTask &) = delete;
@@ -70,14 +71,17 @@ public:
     }
 
     // Task context only. A write replaces the pending request but does not interrupt an active solve.
-    bool submit(const Request_s &_request) { return task_ != nullptr && xQueueOverwrite(requests_, &_request) == pdPASS; }
+    bool submit(const Request_s &_request)
+    {
+        return task_ != nullptr && xQueueOverwrite(requests_, &_request) == pdPASS;
+    }
 
     // A single APP consumer takes the latest unread result without waiting, including failures.
     bool tryRead(Result_s &_result) { return task_ != nullptr && xQueueReceive(results_, &_result, 0) == pdPASS; }
 
 private:
     static_assert(stackWords >= configMINIMAL_STACK_SIZE);
-    static_assert(std::is_trivially_copyable_v<Request_s> && std::is_trivially_copyable_v<Result_s>);
+    static_assert(std::is_trivially_copyable_v<Request_s> &&std::is_trivially_copyable_v<Result_s>);
     static_assert(std::numeric_limits<float>::is_iec559 && sizeof(float) == sizeof(std::uint32_t));
 
     template <int size> static Matrix<size, 1> toMatrix(const std::array<float, size> &_values)

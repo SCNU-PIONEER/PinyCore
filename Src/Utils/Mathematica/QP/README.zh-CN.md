@@ -1,6 +1,6 @@
 # QP / TinyMPC
 
-## 说明
+## 概览
 
 本模块封装 [TinyMPC](https://github.com/TinyMPC/TinyMPC)，实际依赖来自
 [SCNU-PIONEER/IntegralTinyMPC 的 pinycore 分支](https://github.com/SCNU-PIONEER/IntegralTinyMPC/tree/pinycore)，
@@ -19,7 +19,7 @@ git -C ThirdParty/TinyMPC fetch origin pinycore
 git -C ThirdParty/TinyMPC switch --detach c06fe37001128a787f17ba67d496d44e6d485b67
 ```
 
-上层代码只使用框架的 `Matrix`，不直接接触 Eigen，关系类似 HAL 库之于标准库/寄存器。
+上层代码只使用框架的 `Matrix`，不直接接触 Eigen，关系类似 HAL 库之于标准库/寄存器。同步求解接口由 `TinyMPC.hpp` 提供；异步 FreeRTOS 适配器位于 APP 层 `MPCTask.hpp`，其生命周期、队列和结果处理规则见 [MPC 异步任务 README](../../../App/MPC/README.zh-CN.md)。
 
 ```text
 业务代码 ──> TinyMPC<nx, nu, N>（Matrix 接口，TinyMPC.hpp）
@@ -89,35 +89,20 @@ private:
 };
 ```
 
-## 独立求解任务
-
-APP 的周期不能等待 `solve()` 时，启用 `USE_MATHEMATICA_QP` 后可使用 APP 层的 `MPCTask.hpp`。
-`MPCTask<nx, nu, N, stackWords>` 由机构持有，需在 HAL 初始化后构造并存活到应用结束。
-最后一个模板参数为 FreeRTOS 栈字数，不是字节；应按上板测得的栈余量配置。
-
-1. 初始化时按需调用 `setBounds()`，检查返回值，再调用 `start()`。默认优先级为 `LOW1`，低于 `AppTask` 的 `HIGH1`。启动后不再从 APP 修改求解器配置。
-2. 机构按所需周期调用 `submit()`，传入 `Request_s`：状态 `x`、可非零的 `xRef` 和 `uRef`，以及采样节拍 `sample.tick`、请求序号 `sample.sequence` 和控制模式代号 `sample.epoch`。同一个任务只接收一个机构的请求；每次覆盖尚未开始的旧请求，不打断正在进行的求解。
-3. 控制回调调用 `tryRead()`，不等待新结果。它返回 `true` 表示读到一条消息，不代表求解成功。只有 `status == Status_e::SUCCESS` 时 `u` 才是可用的首步控制量。`elapsedTicks` 是从开始处理请求到完成求解的墙钟节拍数，含调度抢占、不含排队时间，不能用来判定数据新鲜度。
-4. 机构只采用代号一致、未过期的成功结果。用 `static_cast<TickType_t>(now - result.sample.tick)` 计算样本年龄，可跨一次节拍计数回绕；不要因存在更新的待处理请求就丢弃尚有效的结果。没有新消息时可保持上一份仍有效的控制量；同一模式下求解失败、结果过期、启动后尚无有效结果或切换模式时，执行机构定义的回退策略。
-
-两个队列和任务栈使用静态存储。空闲时求解任务阻塞等待请求；若提交快于求解，任务可以连续运行，但不会阻塞等待它的 APP，因为 APP 不等待结果。
-这不保证严格的 1 ms 周期，也不消除 TinyMPC 的运行期内存分配。接入前应确认 newlib 堆的任务间并发保护；上板验证最坏求解时间、样本到控制输出的延迟、APP 周期抖动和栈余量。
-提交周期、模型离散步长和输出有效期由具体机构设定，本适配层不代替电机保护。
-
 ## 接口
 
-| 接口                                      | 说明                             |
-| ----------------------------------------- | -------------------------------- |
-| 构造函数 `(A, B, Q, R, rho, f, settings)` | 创建求解器并预计算 Riccati 缓存  |
-| `ready()`                                 | 构造时求解器是否初始化成功       |
+| 接口                                      | 说明                                            |
+| ----------------------------------------- | ----------------------------------------------- |
+| 构造函数 `(A, B, Q, R, rho, f, settings)` | 创建求解器并预计算 Riccati 缓存                 |
+| `ready()`                                 | 构造时求解器是否初始化成功                      |
 | `setSettings(settings)`                   | 校验并更新设置；成功返回 `true`，失败保留原配置 |
-| `setBounds(xMin, xMax, uMin, uMax)`       | 设置上下限，未调用前视为无约束   |
-| `setInitialState(x0)`                     | 设置当前状态                     |
-| `setStateRef(xRef)` / `setInputRef(uRef)` | 设置参考值                       |
-| `solve()`                                 | 求解，收敛返回 `true`            |
-| `getInput(u, k=0)` / `getState(x, k)`      | 检查索引并读取；失败返回 `false`，保持输出不变 |
-| `input(k=0)` / `state(k)`                 | 兼容便捷读取；未初始化或索引非法时返回零 |
-| `iterations()`                            | 上一次求解的迭代次数             |
+| `setBounds(xMin, xMax, uMin, uMax)`       | 设置上下限，未调用前视为无约束                  |
+| `setInitialState(x0)`                     | 设置当前状态                                    |
+| `setStateRef(xRef)` / `setInputRef(uRef)` | 设置参考值                                      |
+| `solve()`                                 | 求解，收敛返回 `true`                           |
+| `getInput(u, k=0)` / `getState(x, k)`     | 检查索引并读取；失败返回 `false`，保持输出不变  |
+| `input(k=0)` / `state(k)`                 | 兼容便捷读取；未初始化或索引非法时返回零        |
+| `iterations()`                            | 上一次求解的迭代次数                            |
 
 `input/getInput` 的有效索引是 `0…N−2`，`state/getState` 是 `0…N−1`。
 读取接口只检查初始化和索引，不表示最近一次求解已收敛；下发控制量前必须检查 `solve()` 返回值。
@@ -160,23 +145,20 @@ ctest --test-dir build/test --output-on-failure
 
 ## 验证范围
 
-STM32F407IGHx 配置已通过 ARM 编译（Debug），并通过强制保留封装入口的独立链接检查，
-确认 `tiny_solve` 和初始化路径实际进入 ELF。Debug 静态占用为 RAM 84,184 B、Flash 961,500 B
-（1 MiB Flash 的 91.70%）。
+历史验证记录：STM32F407IGHx Debug 配置曾通过 ARM 编译及强制保留封装入口的独立链接检查，
+确认 `tiny_solve` 和初始化路径进入 ELF。当时记录的 Debug 静态占用为 RAM 84,184 B、Flash 961,500 B
+（1 MiB Flash 的 91.70%）。这些数据对应当时的配置、提交与工具链，不是所有当前构建的占用保证；升级依赖或编译器后应重新测量。
 
-QP 相关四个编译单元的 Flash 占用（`arm-none-eabi-size`，未链接裁剪）：
+同一历史构建中，QP 相关四个编译单元的 Flash 占用（`arm-none-eabi-size`，未链接裁剪）：
 
-| 配置                | .text 合计 | 说明 |
-| ------------------- | ---------- | ---- |
-| Debug（-O0）        | 802,071 B  | 占 Debug 全量固件的约 83% |
-| Release（-O3）      | 117,158 B  | 缩小约 85% |
+| 配置           | .text 合计 | 说明                      |
+| -------------- | ---------- | ------------------------- |
+| Debug（-O0）   | 802,071 B  | 占 Debug 全量固件的约 83% |
+| Release（-O3） | 117,158 B  | 缩小约 85%                |
 
-按该差值推算，Release 全量固件的强制链接约 270 KB；准确数值需在 Release 配置下重跑一次
-强制链接检查（`cmake -B build -DCMAKE_BUILD_TYPE=Release`）。以上均不含求解器运行期堆峰值，
-也不代表所有尺寸的控制器占用。实际应用尚未接入该求解器；需上板验证最坏耗时、堆峰值、
-长时间运行和求解失败时的控制切换。
+该差值仅供历史版本间的代码体积比较，不应用于推算当前全量固件映像。实际应用需按目标配置测量
+链接后 Flash/RAM、运行期堆峰值、最坏求解时间和长期运行表现，并验证求解失败时的控制切换。
 
-## 未来优化
+## 后续方向
 
-    TinyMPC,本质上是引入ADMM算法将MPC的凸QP问题转化为一个LQR问题。
-    所以未来可以将数学库中的算法拆分为LQP,Riccati,ADMM,QP，最后单开一个文件夹来拼装MPC。实现不依赖第三方库的本土化MPC求解器
+TinyMPC 使用 ADMM 求解凸二次规划，并利用 Riccati 递推处理其子问题。未来可将 QP、ADMM 与 Riccati 等通用数学模块拆分复用，再实现框架自有的 MPC 组合层；

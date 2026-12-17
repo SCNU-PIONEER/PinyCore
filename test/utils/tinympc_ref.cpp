@@ -6,8 +6,8 @@
 int tinympcRefSolve(const TinyRefProblem_s &_p, double *_u0, int *_iter)
 {
     const int nx = _p.nx, nu = _p.nu, n = _p.horizon;
-    tinyMatrix a = Map<const Matrix<double, Dynamic, Dynamic, RowMajor>>(_p.a, nx, nx);
-    tinyMatrix b = Map<const Matrix<double, Dynamic, Dynamic, RowMajor>>(_p.b, nx, nu);
+    tinyMatrix a = Map<const Matrix<double, Dynamic, Dynamic, RowMajor> >(_p.a, nx, nx);
+    tinyMatrix b = Map<const Matrix<double, Dynamic, Dynamic, RowMajor> >(_p.b, nx, nu);
     tinyMatrix f = tinyMatrix::Zero(nx, 1);
     tinyMatrix q = Map<const tinyVector>(_p.q, nx).asDiagonal();
     tinyMatrix r = Map<const tinyVector>(_p.r, nu).asDiagonal();
