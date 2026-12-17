@@ -10,16 +10,24 @@ add_test(NAME incremental_pid COMMAND ${CMAKE_PROJECT_NAME} "[incremental pid]")
 
 # tinympc：QP 后端、固定版本的上游求解器、参考实现，以及 Matrix.hpp 依赖的
 # CMSIS-DSP 矩阵内核，全部按宿主平台构建。
-set(TINYMPC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../ThirdParty/TinyMPC")
 set(EIGEN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../Lib/Eigen3")
 set(QP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../Src/Utils/Mathematica/QP")
 set(MATRIX_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../Src/Utils/Mathematica/Matrix")
 set(CMSIS_DSP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../ThirdParty/CMSIS-DSP")
 
-include("${CMAKE_CURRENT_SOURCE_DIR}/../../tools/cmake/FindLib/TinyMPC.cmake")
-piny_validate_tinympc("${TINYMPC_DIR}")
+# The root firmware configuration may not enable QP, so tests fetch their own
+# source dependencies without adding the embedded library targets.
+FetchContent_Declare(
+  tinympc
+  GIT_REPOSITORY https://github.com/TinyMPC/TinyMPC.git
+  GIT_TAG main
+  GIT_SHALLOW TRUE
+  GIT_PROGRESS TRUE
+  SOURCE_SUBDIR test-source-only)
+FetchContent_MakeAvailable(tinympc)
+set(TINYMPC_DIR "${tinympc_SOURCE_DIR}")
 
-# 封装层与对照 API 直接共用固定提交中的上游源码。
+# 封装层与对照 API 直接共用上游源码。
 add_library(tinympc_ref STATIC
             tinympc_ref.cpp
             "${QP_DIR}/TinyMpcBackend.cpp"

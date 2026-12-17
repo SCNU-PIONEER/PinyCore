@@ -1,34 +1,17 @@
-# 固定使用已修复 rho 重复累加问题的 IntegralTinyMPC/pinycore 提交。
-set(PINY_TINYMPC_REPOSITORY "https://github.com/SCNU-PIONEER/IntegralTinyMPC.git")
-set(PINY_TINYMPC_REVISION c06fe37001128a787f17ba67d496d44e6d485b67)
-
-function(piny_validate_tinympc source_dir)
-  find_package(Git REQUIRED)
-  execute_process(
-    COMMAND "${GIT_EXECUTABLE}" -C "${source_dir}" rev-parse HEAD
-    OUTPUT_VARIABLE revision OUTPUT_STRIP_TRAILING_WHITESPACE
-    RESULT_VARIABLE status)
-  if(NOT status EQUAL 0 OR NOT "${revision}" STREQUAL "${PINY_TINYMPC_REVISION}")
-    message(FATAL_ERROR
-      "TinyMPC 需要 IntegralTinyMPC/pinycore 提交 ${PINY_TINYMPC_REVISION}，当前为 '${revision}'。\n"
-      "请在 ${source_dir} 中拉取 ${PINY_TINYMPC_REPOSITORY} 的 pinycore 分支并切换到该提交。")
-  endif()
-endfunction()
+set(PINY_TINYMPC_REPOSITORY "https://github.com/TinyMPC/TinyMPC.git")
 
 function(piny_add_tinympc)
   FetchContent_Declare(
     tinympc
     GIT_REPOSITORY ${PINY_TINYMPC_REPOSITORY}
-    # 按提交固定版本，无法浅克隆，因此不设置 GIT_SHALLOW。
-    GIT_TAG ${PINY_TINYMPC_REVISION}
+    GIT_TAG main
     GIT_PROGRESS TRUE
     SOURCE_DIR "${THIRD_PARTY_DIR}/TinyMPC"
     SOURCE_SUBDIR src/tinympc)
 
   FetchContent_MakeAvailable(tinympc)
 
-  # 直接编译固定版本的上游求解器源码，去掉仅供主机使用的代码生成器。
-  piny_validate_tinympc("${tinympc_SOURCE_DIR}")
+  # 直接编译官方上游求解器源码，去掉仅供主机使用的代码生成器。
   get_target_property(TINYMPC_SOURCES tinympcstatic SOURCES)
   list(REMOVE_ITEM TINYMPC_SOURCES codegen.cpp)
   # 统一使用框架自带的 Eigen（Lib/Eigen3），避免上游捆绑的开发版进入同一编译单元；
